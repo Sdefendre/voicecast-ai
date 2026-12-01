@@ -104,8 +104,6 @@ Issues and pull requests are welcome. For larger changes, open an issue first so
 
 [MIT](LICENSE) © Steve Defendre
 
-The LICENSE file names "VoiceCast AI" as the copyright holder. Left as is.
-
 ---
 
 Built on [Podcastfy](https://github.com/souzatharsis/podcastfy).
