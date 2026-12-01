@@ -1,109 +1,111 @@
 # VoiceCast AI
 
-🎙️ Transform your blog posts into engaging podcasts using AI-powered voice synthesis.
+Turn a blog post URL into an MP3 podcast. Podcastfy writes the conversation script, then OpenAI or ElevenLabs renders the voices.
 
-## Overview
+## What it does
 
-VoiceCast AI is a local podcast generation tool that converts blog posts and articles into professional-sounding podcasts using Podcastfy. Perfect for content creators who want to repurpose their written content into audio format.
+- `generate` takes one public article URL, has Podcastfy build a two-host script, and writes the audio to `output/podcast_<timestamp>.mp3`.
+- `--tts openai|elevenlabs` chooses the voice provider. With no `ELEVENLABS_API_KEY`, it falls back to OpenAI.
+- `--longform` raises the chunk limit from 5 to 10 for longer articles. `--style` and `--prompt` adjust the script, and `--output` sets the output directory.
+- `batch` reads a text file of URLs, one per line, and generates one podcast per URL.
+- `config` prints which API keys are set and the default podcast name, author, and TTS model.
 
-## Features
+Script generation and speech synthesis call the provider APIs, so a run needs at least one key and a network connection.
 
-- 🔄 Convert any blog post URL to podcast
-- 🎭 Multiple voice options (OpenAI, ElevenLabs)
-- 📝 Automatic script generation
-- 🎵 Background music support
-- 🌐 Works with any public blog/article URL
-- 💻 Runs completely locally
+## Requirements
 
-## Quick Start
+- Python 3.7 or newer (checked by `setup.py`)
+- A key for at least one provider: `OPENAI_API_KEY`, `GEMINI_API_KEY`, or `ELEVENLABS_API_KEY`
 
-### Installation
+## Setup
 
-1. Clone this repository:
 ```bash
 git clone https://github.com/Sdefendre/voicecast-ai.git
 cd voicecast-ai
-```
-
-2. Set up Python environment:
-```bash
 python3 -m venv venv
 source venv/bin/activate  # On Windows: venv\Scripts\activate
-```
-
-3. Install dependencies:
-```bash
 pip install -r requirements.txt
+cp .env.example .env    # then add your keys
 ```
 
-4. Configure API keys:
+`python setup.py` does part of this for you: it creates `venv` if needed, installs `requirements.txt` when a virtual environment is active, and copies `.env.example` to `.env`.
+
+## Usage
+
 ```bash
-cp .env.example .env
-# Edit .env with your API keys
+# Generate a podcast from one article
+python scripts/generate_podcast.py generate "https://example.com/blog-post"
+
+# Custom voice provider and longer format
+python scripts/generate_podcast.py generate "https://example.com/blog-post" --tts elevenlabs --longform
+
+# Script tweaks
+python scripts/generate_podcast.py generate "https://example.com/blog-post" \
+  --style casual \
+  --prompt "Focus on the practical takeaways" \
+  --output output
+
+# Several URLs from a file
+python scripts/generate_podcast.py batch urls.txt
+
+# Check keys and defaults
+python scripts/generate_podcast.py config
 ```
 
-### Usage
+Output files are named `podcast_<timestamp>.mp3` and land in `output/` by default. `output/*.mp3`, `*.wav`, and `.env` are gitignored.
 
-Generate a podcast from any URL:
-```bash
-python scripts/generate_podcast.py --url "https://your-blog-post.com"
-```
+To check that the environment is wired up, run the setup check. It verifies the keys and the Podcastfy install, then offers to generate a sample podcast from a Wikipedia article:
 
-Or use the quick test:
 ```bash
 python examples/test_generation.py
 ```
 
-## API Keys Required
+## API keys
 
-You'll need at least one of these:
-- **OpenAI API Key**: For script generation and voice synthesis
-- **ElevenLabs API Key**: For premium voice quality (optional)
+Set these in `.env`:
 
-Get your keys:
-- OpenAI: https://platform.openai.com/api-keys
-- ElevenLabs: https://elevenlabs.io
+| Variable | Used for | Required |
+| --- | --- | --- |
+| `OPENAI_API_KEY` | Script generation and OpenAI voices | One key is required |
+| `GEMINI_API_KEY` | Script generation through Gemini | Optional |
+| `ELEVENLABS_API_KEY` | ElevenLabs voices | Optional |
 
-## Project Structure
+`generate` exits with an error when no key is set. Optional podcast metadata lives in the same file: `PODCAST_NAME`, `PODCAST_AUTHOR`, `DEFAULT_TTS_MODEL`.
+
+## Tech stack
+
+- Python
+- [Podcastfy](https://github.com/souzatharsis/podcastfy) for script and audio generation
+- Typer for the command line
+- OpenAI and ElevenLabs for speech
+- python-dotenv for `.env` loading, pydub for audio handling
+
+## Configuration
+
+`config/podcast_config.yaml` holds default podcast metadata, conversation styles, voice names and speeds, audio settings, and the output filename pattern. The scripts build their config inline and do not read this file yet; edit it as a reference, or use the `--style`, `--prompt`, `--tts`, and `--output` flags to change a run.
+
+## Project structure
 
 ```
 voicecast-ai/
-├── config/             # Configuration files
-├── scripts/            # Main generation scripts
-├── examples/           # Example usage scripts
-├── output/             # Generated podcasts
-└── requirements.txt    # Python dependencies
+├── config/podcast_config.yaml   # Default settings reference
+├── examples/test_generation.py  # Setup check and sample podcast
+├── scripts/generate_podcast.py  # generate, batch, config commands
+├── .env.example                 # Key and metadata placeholders
+├── requirements.txt             # Python dependencies
+└── setup.py                     # Interactive environment helper
 ```
-
-## Examples
-
-### Basic podcast generation:
-```python
-python scripts/generate_podcast.py --url "https://example.com/blog-post"
-```
-
-### With custom voice:
-```python
-python scripts/generate_podcast.py --url "https://example.com/blog-post" --tts elevenlabs
-```
-
-### Long-form content:
-```python
-python scripts/generate_podcast.py --url "https://example.com/blog-post" --longform
-```
-
-## License
-
-MIT License - See LICENSE file for details
 
 ## Contributing
 
-Pull requests are welcome! For major changes, please open an issue first.
+Issues and pull requests are welcome. For larger changes, open an issue first so the scope is clear.
 
-## Support
+## License
 
-For issues or questions, please open a GitHub issue.
+[MIT](LICENSE) © Steve Defendre
+
+The LICENSE file names "VoiceCast AI" as the copyright holder. Left as is.
 
 ---
 
-Built with ❤️ using [Podcastfy](https://github.com/souzatharsis/podcastfy)
+Built on [Podcastfy](https://github.com/souzatharsis/podcastfy).
