@@ -60,6 +60,8 @@ To check that the environment is wired up, run the setup check. It verifies the 
 python examples/test_generation.py
 ```
 
+Run commands from the repository root so the CLI can load the local `.env` file. Generated files default to `output/`. Both `generate` and `batch` accept `--output` to select a different directory.
+
 ## API keys
 
 Set these in `.env`:
