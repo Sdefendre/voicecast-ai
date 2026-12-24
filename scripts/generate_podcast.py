@@ -17,6 +17,21 @@ load_dotenv()
 
 app = typer.Typer()
 
+def _open_audio_file(output_file: Path) -> None:
+    """Open an audio file in the system default player without a shell."""
+    import subprocess
+
+    path = str(output_file)
+    try:
+        if sys.platform == "win32":
+            os.startfile(path)
+        else:
+            launcher = "open" if sys.platform == "darwin" else "xdg-open"
+            subprocess.run([launcher, path], check=True)
+    except (OSError, subprocess.CalledProcessError):
+        typer.echo(f"Playback unavailable. Open the saved file manually: {path}", err=True)
+
+
 def setup_environment():
     """Verify environment setup and API keys"""
     api_keys = {
@@ -116,12 +131,7 @@ def generate(
         
         # Play prompt (optional)
         if typer.confirm("\n🎧 Would you like to play the podcast now?"):
-            if sys.platform == "darwin":  # macOS
-                os.system(f"open {output_file}")
-            elif sys.platform == "win32":  # Windows
-                os.system(f"start {output_file}")
-            else:  # Linux
-                os.system(f"xdg-open {output_file}")
+            _open_audio_file(output_file)
         
     except ImportError:
         typer.echo("\n❌ Podcastfy not installed! Please run:")
