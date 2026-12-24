@@ -31,19 +31,22 @@ cp .env.example .env
 ### Core Operations
 ```bash
 # Generate podcast from URL
-python scripts/generate_podcast.py --url "https://example.com/blog-post"
+python scripts/generate_podcast.py generate "https://example.com/blog-post"
 
 # Generate with specific TTS model
-python scripts/generate_podcast.py --url "URL" --tts elevenlabs
+python scripts/generate_podcast.py generate "URL" --tts elevenlabs
 
 # Generate long-form podcast
-python scripts/generate_podcast.py --url "URL" --longform
+python scripts/generate_podcast.py generate "URL" --longform
 
 # Batch generate from URL list
-python scripts/generate_podcast.py batch urls.txt
+python scripts/generate_podcast.py batch urls.txt --output output/episodes
 
 # Test installation and generate sample podcast
 python examples/test_generation.py
+
+# Run unit tests (mocked provider, no credentials required)
+python -m unittest discover -s tests
 
 # Check configuration and API key status
 python scripts/generate_podcast.py config
@@ -72,10 +75,8 @@ python scripts/generate_podcast.py config
 ### Configuration System
 
 **YAML Configuration** (`config/podcast_config.yaml`):
-- Podcast metadata (name, author, description)
-- Conversation settings (style, creativity, chunk processing)
-- TTS model configurations (OpenAI/ElevenLabs voice options)
-- Audio output settings (format, quality, file naming)
+- Reference template for podcast metadata, conversation settings, TTS voice options, and audio output settings
+- Note: the scripts build configuration inline from CLI flags and do not read `config/podcast_config.yaml` yet
 
 **Environment Variables** (`.env`):
 - API keys for OpenAI, Gemini, and ElevenLabs
@@ -97,7 +98,7 @@ python scripts/generate_podcast.py config
 
 ### Output Structure
 
-Generated podcasts are saved to `output/` directory with timestamp-based naming (`podcast_YYYYMMDD_HHMMSS.mp3`). The system supports configurable audio formats, bitrates, and file naming patterns through the YAML configuration.
+Generated podcasts are saved to `output/` (or the directory passed to `--output`) with timestamp-based naming (`podcast_YYYYMMDD_HHMMSS.mp3`).
 
 ### Error Handling and Validation
 
@@ -110,20 +111,17 @@ The application includes comprehensive error handling for:
 ## Development Notes
 
 ### API Key Requirements
-At least one API key is required for operation:
+Configure both script generation and voice synthesis. The default CLI workflow and the sample require an OpenAI key.
 - OpenAI API key enables both script generation and basic TTS
-- ElevenLabs API key provides premium voice options
-- Gemini API key offers alternative script generation
+- ElevenLabs voices require a separate OpenAI or Gemini key for the script
+- Gemini supplies the script when configured
 
 ### Conversation Styles
-The system supports multiple conversation styles configurable through CLI arguments or YAML configuration:
-- Casual, formal, humorous, educational styles
-- Custom prompts for specialized content types (tech, business, personal)
-- Creativity levels from 0.0 to 1.0 for varied output
+The CLI supports customizing generation through flags:
+- `--style` for conversation style (e.g., casual, formal, humorous, educational)
+- `--prompt` for custom generation instructions
+- `--longform` to increase `max_num_chunks` from 5 to 10 (creativity defaults to 0.7)
 
 ### Audio Processing
-Generated podcasts support:
-- MP3 output format with configurable bitrates
-- Optional background music integration
-- Adjustable playback speeds and voice parameters
-- Cross-platform audio playback integration
+- MP3 output written to `output/` (or `--output`)
+- Optional playback prompt after generation using the OS default handler

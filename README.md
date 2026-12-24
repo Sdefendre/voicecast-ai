@@ -10,12 +10,12 @@ Turn a blog post URL into an MP3 podcast. Podcastfy writes the conversation scri
 - `batch` reads a text file of URLs, one per line, and generates one podcast per URL.
 - `config` prints which API keys are set and the default podcast name, author, and TTS model.
 
-Script generation and speech synthesis call the provider APIs, so a run needs at least one key and a network connection.
+Script generation and speech synthesis both require a configured provider and a network connection.
 
 ## Requirements
 
-- Python 3.7 or newer (checked by `setup.py`)
-- A key for at least one provider: `OPENAI_API_KEY`, `GEMINI_API_KEY`, or `ELEVENLABS_API_KEY`
+- Python 3.11 or newer for `podcastfy>=0.4.0` (`setup.py` checks for 3.7+), plus FFmpeg for audio processing
+- Set `OPENAI_API_KEY` for the default workflow and the sample. For ElevenLabs voices, use `--tts elevenlabs` and set `ELEVENLABS_API_KEY` plus a Gemini or OpenAI key for the script.
 
 ## Setup
 
@@ -70,9 +70,9 @@ Set these in `.env`:
 
 | Variable | Used for | Required |
 | --- | --- | --- |
-| `OPENAI_API_KEY` | Script generation and OpenAI voices | One key is required |
-| `GEMINI_API_KEY` | Script generation through Gemini | Optional |
-| `ELEVENLABS_API_KEY` | ElevenLabs voices | Optional |
+| `OPENAI_API_KEY` | Script generation and OpenAI voices | Required for OpenAI voices and for scripts without Gemini |
+| `GEMINI_API_KEY` | Script generation through Gemini | Used for scripts when configured |
+| `ELEVENLABS_API_KEY` | ElevenLabs voices | Required to use ElevenLabs |
 
 `generate` exits with an error when no key is set. Optional podcast metadata lives in the same file: `PODCAST_NAME`, `PODCAST_AUTHOR`, `DEFAULT_TTS_MODEL`.
 
@@ -95,6 +95,7 @@ voicecast-ai/
 ├── config/podcast_config.yaml   # Default settings reference
 ├── examples/test_generation.py  # Setup check and sample podcast
 ├── scripts/generate_podcast.py  # generate, batch, config commands
+├── tests/test_batch.py          # Offline unit tests with mocked provider
 ├── .env.example                 # Key and metadata placeholders
 ├── requirements.txt             # Python dependencies
 └── setup.py                     # Interactive environment helper
