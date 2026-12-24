@@ -65,7 +65,7 @@ def generate(
     
     # Create output directory if it doesn't exist
     output_path = Path(output_dir)
-    output_path.mkdir(exist_ok=True)
+    output_path.mkdir(parents=True, exist_ok=True)
     
     typer.echo(f"\n📄 Source: {url}")
     typer.echo(f"🎤 Voice Model: {tts_model}")
@@ -155,7 +155,11 @@ def batch(
     # Process each URL
     for i, url in enumerate(urls, 1):
         typer.echo(f"\n[{i}/{len(urls)}] Processing: {url}")
-        generate(url, tts_model=tts_model, output_dir=output_dir)
+        # A direct Python call bypasses Typer's CLI option resolution.
+        generate(
+            url, tts_model=tts_model, output_dir=output_dir, longform=False,
+            conversation_style=None, custom_prompt=None,
+        )
 
 @app.command()
 def config():
