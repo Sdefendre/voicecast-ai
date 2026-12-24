@@ -5,6 +5,7 @@ Converts blog posts to podcasts using Podcastfy
 """
 
 import os
+import shutil
 import sys
 import typer
 from pathlib import Path
@@ -55,6 +56,15 @@ def setup_environment():
     
     return api_keys
 
+def script_options(api_keys):
+    """Use Podcastfy's default Gemini script model when that key is available."""
+    if api_keys.get("GEMINI_API_KEY"):
+        return {}
+    if api_keys.get("OPENAI_API_KEY"):
+        return {"llm_model_name": "gpt-4o-mini", "api_key_label": "OPENAI_API_KEY"}
+    raise ValueError("Script generation requires an OpenAI or Gemini API key.")
+
+
 @app.command()
 def generate(
     url: str = typer.Argument(..., help="URL of the blog post to convert"),
@@ -77,6 +87,9 @@ def generate(
     if tts_model == "elevenlabs" and not api_keys['ELEVENLABS_API_KEY']:
         typer.echo("⚠️  ElevenLabs API key not found, falling back to OpenAI")
         tts_model = "openai"
+    if tts_model == "openai" and not api_keys.get("OPENAI_API_KEY"):
+        typer.echo("OpenAI voices require OPENAI_API_KEY.")
+        raise typer.Exit(1)
     
     # Create output directory if it doesn't exist
     output_path = Path(output_dir)
@@ -92,39 +105,43 @@ def generate(
     
     try:
         # Import podcastfy here to avoid import errors if not installed
-        from podcastfy import Podcastfy
-        
+        from podcastfy.client import generate_podcast
+
         typer.echo(f"\n⏳ Generating podcast... (this may take a few minutes)")
-        
-        # Initialize Podcastfy
-        podcaster = Podcastfy()
-        
-        # Build configuration
-        config = {
-            "conversation_config": {
-                "creativity": 0.7,
-                "max_num_chunks": 10 if longform else 5,
+
+        # Build Podcastfy conversation configuration
+        conversation_config = {
+            "creativity": 0.7,
+            "max_num_chunks": 10 if longform else 5,
+            "text_to_speech": {
+                "output_directories": {
+                    "audio": str(output_path),
+                },
             },
-            "tts_config": {
-                "model": tts_model,
-                "voice": "alloy" if tts_model == "openai" else "Rachel",
-                "speed": 1.0,
-            },
-            "output_path": str(output_file)
         }
-        
+
         if conversation_style:
-            config["conversation_config"]["conversation_style"] = conversation_style
-        
+            conversation_config["conversation_style"] = [conversation_style]
+
         if custom_prompt:
-            config["conversation_config"]["custom_prompt"] = custom_prompt
-        
+            conversation_config["user_instructions"] = custom_prompt
+
         # Generate the podcast
-        result = podcaster.generate_podcast(
+        result = generate_podcast(
             urls=[url],
-            config=config
+            tts_model=tts_model,
+            conversation_config=conversation_config,
+            longform=longform,
+            **script_options(api_keys),
         )
-        
+
+        if not result or not Path(result).exists():
+            raise RuntimeError("Podcastfy did not produce an audio file.")
+
+        generated_path = Path(result)
+        if generated_path.resolve() != output_file.resolve():
+            shutil.move(str(generated_path), str(output_file))
+
         typer.echo(f"\n✅ Podcast generated successfully!")
         typer.echo(f"📍 Location: {output_file}")
         typer.echo(f"📊 Size: {output_file.stat().st_size / (1024*1024):.2f} MB")
@@ -133,9 +150,12 @@ def generate(
         if typer.confirm("\n🎧 Would you like to play the podcast now?"):
             _open_audio_file(output_file)
         
-    except ImportError:
-        typer.echo("\n❌ Podcastfy not installed! Please run:")
-        typer.echo("   pip install -r requirements.txt")
+    except ModuleNotFoundError as e:
+        if e.name and e.name.split(".")[0] == "podcastfy":
+            typer.echo("\n❌ Podcastfy not installed! Please run:")
+            typer.echo("   pip install -r requirements.txt")
+            raise typer.Exit(1)
+        typer.echo(f"\n❌ Missing dependency: {e}")
         raise typer.Exit(1)
     except Exception as e:
         typer.echo(f"\n❌ Error generating podcast: {e}")
