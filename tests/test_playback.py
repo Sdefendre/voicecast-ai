@@ -7,6 +7,15 @@ from scripts import generate_podcast as cli
 
 
 class PlaybackTests(unittest.TestCase):
+    def test_unavailable_player_warns_without_failing_generation(self):
+        with patch.object(cli.sys, "platform", "linux"), patch(
+            "subprocess.run", side_effect=FileNotFoundError("xdg-open")
+        ), patch.object(cli.typer, "echo") as echo:
+            cli._open_audio_file(Path("episode.mp3"))
+
+        echo.assert_called_once()
+        self.assertIn("Playback unavailable", echo.call_args.args[0])
+
     def test_playback_avoids_shell_interpolation_for_metacharacters_and_spaces(self):
         with tempfile.TemporaryDirectory() as tmp:
             marker = Path(tmp) / "injected"

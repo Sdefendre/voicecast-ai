@@ -22,12 +22,14 @@ def _open_audio_file(output_file: Path) -> None:
     import subprocess
 
     path = str(output_file)
-    if sys.platform == "darwin":  # macOS
-        subprocess.run(["open", path], check=False)
-    elif sys.platform == "win32":  # Windows
-        os.startfile(path)
-    else:  # Linux
-        subprocess.run(["xdg-open", path], check=False)
+    try:
+        if sys.platform == "win32":
+            os.startfile(path)
+        else:
+            launcher = "open" if sys.platform == "darwin" else "xdg-open"
+            subprocess.run([launcher, path], check=True)
+    except (OSError, subprocess.CalledProcessError):
+        typer.echo(f"Playback unavailable. Open the saved file manually: {path}", err=True)
 
 
 def setup_environment():
