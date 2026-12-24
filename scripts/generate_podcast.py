@@ -5,7 +5,6 @@ Converts blog posts to podcasts using Podcastfy
 """
 
 import os
-import subprocess
 import sys
 import typer
 from pathlib import Path
@@ -20,6 +19,8 @@ app = typer.Typer()
 
 def _open_audio_file(output_file: Path) -> None:
     """Open an audio file in the system default player without a shell."""
+    import subprocess
+
     path = str(output_file)
     if sys.platform == "darwin":  # macOS
         subprocess.run(["open", path], check=False)
