@@ -5,6 +5,7 @@ Generates a sample podcast from a Wikipedia article
 """
 
 import os
+import shutil
 import sys
 from pathlib import Path
 from dotenv import load_dotenv
@@ -64,40 +65,40 @@ def generate_test_podcast():
     print("⏳ Generating podcast... (this may take 2-3 minutes)")
     
     try:
-        from podcastfy import Podcastfy
-        
-        # Initialize Podcastfy with minimal config
-        podcaster = Podcastfy()
-        
-        # Generate podcast
-        output_file = "output/test_podcast.mp3"
-        
+        from podcastfy.client import generate_podcast
+
         # Create output directory if it doesn't exist
-        Path("output").mkdir(exist_ok=True)
-        
-        # Simple configuration
-        config = {
-            "output_path": output_file,
-            "tts_config": {
-                "model": "openai",  # Using OpenAI by default
-                "voice": "alloy",
-                "speed": 1.0
-            }
-        }
-        
-        # Generate the podcast
-        result = podcaster.generate_podcast(
+        output_dir = Path("output")
+        output_dir.mkdir(parents=True, exist_ok=True)
+        output_file = output_dir / "test_podcast.mp3"
+
+        # Generate the podcast using Podcastfy's client API
+        result = generate_podcast(
             urls=[test_url],
-            config=config
+            tts_model="openai",
+            conversation_config={
+                "text_to_speech": {
+                    "output_directories": {
+                        "audio": str(output_dir),
+                    },
+                },
+            },
         )
-        
+
+        if not result or not Path(result).exists():
+            raise RuntimeError("Podcastfy did not produce an audio file.")
+
+        generated_path = Path(result)
+        if generated_path.resolve() != output_file.resolve():
+            shutil.move(str(generated_path), str(output_file))
+
         print(f"\n✅ Test podcast generated successfully!")
         print(f"📍 Location: {output_file}")
-        
+
         # Check file size
-        file_size = Path(output_file).stat().st_size / (1024 * 1024)
+        file_size = output_file.stat().st_size / (1024 * 1024)
         print(f"📊 Size: {file_size:.2f} MB")
-        
+
         return True
         
     except Exception as e:
