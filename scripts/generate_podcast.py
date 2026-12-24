@@ -41,6 +41,15 @@ def setup_environment():
     
     return api_keys
 
+def script_options(api_keys):
+    """Use Podcastfy's default Gemini script model when that key is available."""
+    if api_keys.get("GEMINI_API_KEY"):
+        return {}
+    if api_keys.get("OPENAI_API_KEY"):
+        return {"llm_model_name": "gpt-4o-mini", "api_key_label": "OPENAI_API_KEY"}
+    raise ValueError("Script generation requires an OpenAI or Gemini API key.")
+
+
 @app.command()
 def generate(
     url: str = typer.Argument(..., help="URL of the blog post to convert"),
@@ -63,6 +72,9 @@ def generate(
     if tts_model == "elevenlabs" and not api_keys['ELEVENLABS_API_KEY']:
         typer.echo("⚠️  ElevenLabs API key not found, falling back to OpenAI")
         tts_model = "openai"
+    if tts_model == "openai" and not api_keys.get("OPENAI_API_KEY"):
+        typer.echo("OpenAI voices require OPENAI_API_KEY.")
+        raise typer.Exit(1)
     
     # Create output directory if it doesn't exist
     output_path = Path(output_dir)
@@ -105,6 +117,7 @@ def generate(
             tts_model=tts_model,
             conversation_config=conversation_config,
             longform=longform,
+            **script_options(api_keys),
         )
 
         if not result or not Path(result).exists():

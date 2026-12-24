@@ -11,7 +11,8 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 # Add parent directory to path
-sys.path.append(str(Path(__file__).parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from scripts.generate_podcast import script_options
 
 # Load environment variables
 load_dotenv()
@@ -42,6 +43,10 @@ def test_setup():
         print("   Please copy .env.example to .env and add your API keys")
         return False
     
+    if not api_keys["OPENAI_API_KEY"]:
+        print("The sample uses OpenAI voices and requires OPENAI_API_KEY.")
+        return False
+
     # Check if podcastfy is installed
     try:
         import podcastfy
@@ -76,6 +81,7 @@ def generate_test_podcast():
         result = generate_podcast(
             urls=[test_url],
             tts_model="openai",
+            **script_options(os.environ),
             conversation_config={
                 "text_to_speech": {
                     "output_directories": {

@@ -1,6 +1,7 @@
 import tempfile
 import types
 import unittest
+from contextlib import chdir
 from pathlib import Path
 from unittest.mock import Mock, patch
 
@@ -74,3 +75,28 @@ class BatchTests(unittest.TestCase):
             self.assertEqual(len(files), 1)
             self.assertEqual(files[0].read_bytes(), b"ID3test")
             self.assertFalse((output / "podcast_raw_hash.mp3").exists())
+
+    def test_openai_only_selects_script_model_in_cli_and_example(self):
+        from examples import test_generation
+
+        keys = {"OPENAI_API_KEY": "example", "GEMINI_API_KEY": None, "ELEVENLABS_API_KEY": None}
+        for entry in ("cli", "example"):
+            with self.subTest(entry=entry), tempfile.TemporaryDirectory() as tmp:
+                client = Mock(side_effect=RuntimeError("offline stop"))
+                with patch.dict("sys.modules", _fake_podcastfy_modules(client)), patch.dict(
+                    "os.environ", {"OPENAI_API_KEY": "example"}, clear=True
+                ), patch.object(cli, "setup_environment", return_value=keys), chdir(tmp):
+                    if entry == "cli":
+                        with self.assertRaises(cli.typer.Exit):
+                            cli.generate("https://example.org/story", "openai", False, tmp, None, None)
+                    else:
+                        self.assertFalse(test_generation.generate_test_podcast())
+                client.assert_called_once()
+                options = client.call_args.kwargs
+                self.assertEqual(options.get("api_key_label"), "OPENAI_API_KEY")
+                self.assertTrue(options.get("llm_model_name", "").startswith("gpt-"))
+
+    def test_script_credentials_are_independent_of_voice_provider(self):
+        self.assertEqual(cli.script_options({"GEMINI_API_KEY": "example"}), {})
+        with self.assertRaisesRegex(ValueError, "Script generation"):
+            cli.script_options({"ELEVENLABS_API_KEY": "example"})
