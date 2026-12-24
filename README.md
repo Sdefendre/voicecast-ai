@@ -14,7 +14,7 @@ Script generation and speech synthesis call the provider APIs, so a run needs at
 
 ## Requirements
 
-- Python 3.7 or newer (checked by `setup.py`)
+- Python 3.11 or newer for `podcastfy>=0.4.0` (`setup.py` checks for 3.7+), plus FFmpeg for audio processing
 - A key for at least one provider: `OPENAI_API_KEY`, `GEMINI_API_KEY`, or `ELEVENLABS_API_KEY`
 
 ## Setup
@@ -95,6 +95,7 @@ voicecast-ai/
 ├── config/podcast_config.yaml   # Default settings reference
 ├── examples/test_generation.py  # Setup check and sample podcast
 ├── scripts/generate_podcast.py  # generate, batch, config commands
+├── tests/test_batch.py          # Offline unit tests with mocked provider
 ├── .env.example                 # Key and metadata placeholders
 ├── requirements.txt             # Python dependencies
 └── setup.py                     # Interactive environment helper
