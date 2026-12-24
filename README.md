@@ -46,7 +46,7 @@ python scripts/generate_podcast.py generate "https://example.com/blog-post" \
   --output output
 
 # Several URLs from a file
-python scripts/generate_podcast.py batch urls.txt
+python scripts/generate_podcast.py batch urls.txt --output output/episodes
 
 # Check keys and defaults
 python scripts/generate_podcast.py config
@@ -60,7 +60,9 @@ To check that the environment is wired up, run the setup check. It verifies the 
 python examples/test_generation.py
 ```
 
-Run commands from the repository root so the CLI can load the local `.env` file. Generated files default to `output/`. Both `generate` and `batch` accept `--output` to select a different directory.
+Run commands from the repository root so the CLI can load the local `.env` file. Generated files default to `output/`. Both `generate` and `batch` accept `--output` to select a different directory. Batch uses the standard five-chunk limit. For long-form generation or a custom prompt, run `generate` for each URL instead.
+
+To check batch configuration without credentials, run `python -m unittest discover -s tests` after installing Typer and python-dotenv. The test substitutes a mock provider and writes no audio.
 
 ## API keys
 
