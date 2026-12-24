@@ -111,10 +111,10 @@ The application includes comprehensive error handling for:
 ## Development Notes
 
 ### API Key Requirements
-At least one API key is required for operation:
+Configure both script generation and voice synthesis. The default CLI workflow and the sample require an OpenAI key.
 - OpenAI API key enables both script generation and basic TTS
-- ElevenLabs API key provides premium voice options
-- Gemini API key offers alternative script generation
+- ElevenLabs voices require a separate OpenAI or Gemini key for the script
+- Gemini supplies the script when configured
 
 ### Conversation Styles
 The CLI supports customizing generation through flags:
