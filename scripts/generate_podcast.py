@@ -5,6 +5,7 @@ Converts blog posts to podcasts using Podcastfy
 """
 
 import os
+import subprocess
 import sys
 import typer
 from pathlib import Path
@@ -16,6 +17,17 @@ from dotenv import load_dotenv
 load_dotenv()
 
 app = typer.Typer()
+
+def _open_audio_file(output_file: Path) -> None:
+    """Open an audio file in the system default player without a shell."""
+    path = str(output_file)
+    if sys.platform == "darwin":  # macOS
+        subprocess.run(["open", path], check=False)
+    elif sys.platform == "win32":  # Windows
+        os.startfile(path)
+    else:  # Linux
+        subprocess.run(["xdg-open", path], check=False)
+
 
 def setup_environment():
     """Verify environment setup and API keys"""
@@ -116,12 +128,7 @@ def generate(
         
         # Play prompt (optional)
         if typer.confirm("\n🎧 Would you like to play the podcast now?"):
-            if sys.platform == "darwin":  # macOS
-                os.system(f"open {output_file}")
-            elif sys.platform == "win32":  # Windows
-                os.system(f"start {output_file}")
-            else:  # Linux
-                os.system(f"xdg-open {output_file}")
+            _open_audio_file(output_file)
         
     except ImportError:
         typer.echo("\n❌ Podcastfy not installed! Please run:")
