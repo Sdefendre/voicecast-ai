@@ -65,6 +65,15 @@ def script_options(api_keys):
     raise ValueError("Script generation requires an OpenAI or Gemini API key.")
 
 
+def batch_urls(urls_file: str):
+    """Yield non-empty URL entries without retaining the whole batch in memory."""
+    with open(urls_file, "r") as source:
+        for line in source:
+            url = line.strip()
+            if url:
+                yield url
+
+
 @app.command()
 def generate(
     url: str = typer.Argument(..., help="URL of the blog post to convert"),
@@ -174,17 +183,16 @@ def batch(
     
     # Read URLs from file
     try:
-        with open(urls_file, 'r') as f:
-            urls = [line.strip() for line in f if line.strip()]
+        total = sum(1 for _ in batch_urls(urls_file))
     except FileNotFoundError:
         typer.echo(f"❌ File not found: {urls_file}")
         raise typer.Exit(1)
     
-    typer.echo(f"📋 Found {len(urls)} URLs to process")
+    typer.echo(f"📋 Found {total} URLs to process")
     
     # Process each URL
-    for i, url in enumerate(urls, 1):
-        typer.echo(f"\n[{i}/{len(urls)}] Processing: {url}")
+    for i, url in enumerate(batch_urls(urls_file), 1):
+        typer.echo(f"\n[{i}/{total}] Processing: {url}")
         # A direct Python call bypasses Typer's CLI option resolution.
         generate(
             url, tts_model=tts_model, output_dir=output_dir, longform=False,

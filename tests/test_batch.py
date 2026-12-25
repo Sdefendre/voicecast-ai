@@ -18,6 +18,23 @@ def _fake_podcastfy_modules(generate_fn):
 
 
 class BatchTests(unittest.TestCase):
+    def test_batch_streams_nonempty_urls_in_order(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            urls = Path(tmp) / "urls.txt"
+            urls.write_text("\nhttps://example.org/first\n  \nhttps://example.org/second\n")
+            with patch.object(cli, "generate") as generate:
+                cli.batch(str(urls), tts_model="elevenlabs", output_dir=str(Path(tmp) / "out"))
+
+            self.assertEqual(
+                [call.args[0] for call in generate.call_args_list],
+                ["https://example.org/first", "https://example.org/second"],
+            )
+            for call in generate.call_args_list:
+                self.assertEqual(call.kwargs, {
+                    "tts_model": "elevenlabs", "output_dir": str(Path(tmp) / "out"),
+                    "longform": False, "conversation_style": None, "custom_prompt": None,
+                })
+
     def test_batch_defaults_and_output_directories(self):
         with tempfile.TemporaryDirectory() as tmp:
             urls = Path(tmp) / "urls.txt"
