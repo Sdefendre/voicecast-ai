@@ -19,7 +19,7 @@ load_dotenv()
 
 def test_setup():
     """Test if the environment is properly configured"""
-    print("🧪 Testing VoiceCast AI Setup")
+    print("Testing VoiceCast AI Setup")
     print("=" * 40)
     
     # Check for API keys
@@ -30,16 +30,16 @@ def test_setup():
     }
     
     has_keys = False
-    print("\n✔️ Checking API Keys:")
+    print("\nChecking API Keys:")
     for key, value in api_keys.items():
         if value:
-            print(f"   ✅ {key.replace('_API_KEY', '')} is configured")
+            print(f"   {key.replace('_API_KEY', '')} is configured")
             has_keys = True
         else:
-            print(f"   ⚠️  {key.replace('_API_KEY', '')} not found")
+            print(f"   {key.replace('_API_KEY', '')} not found")
     
     if not has_keys:
-        print("\n❌ No API keys found!")
+        print("\nNo API keys found!")
         print("   Please copy .env.example to .env and add your API keys")
         return False
     
@@ -50,9 +50,9 @@ def test_setup():
     # Check if podcastfy is installed
     try:
         import podcastfy
-        print("\n✅ Podcastfy is installed")
+        print("\nPodcastfy is installed")
     except ImportError:
-        print("\n❌ Podcastfy not installed!")
+        print("\nPodcastfy not installed!")
         print("   Run: pip install -r requirements.txt")
         return False
     
@@ -60,14 +60,14 @@ def test_setup():
 
 def generate_test_podcast():
     """Generate a test podcast from a sample URL"""
-    print("\n🎙️ Generating Test Podcast")
+    print("\nGenerating Test Podcast")
     print("-" * 40)
     
     # Test URL (Wikipedia article about podcasting)
     test_url = "https://en.wikipedia.org/wiki/Podcast"
     
-    print(f"📄 Source: {test_url}")
-    print("⏳ Generating podcast... (this may take 2-3 minutes)")
+    print(f"Source: {test_url}")
+    print("Generating podcast... (this may take 2-3 minutes)")
     
     try:
         from podcastfy.client import generate_podcast
@@ -98,27 +98,27 @@ def generate_test_podcast():
         if generated_path.resolve() != output_file.resolve():
             shutil.move(str(generated_path), str(output_file))
 
-        print(f"\n✅ Test podcast generated successfully!")
-        print(f"📍 Location: {output_file}")
+        print("\nTest podcast generated successfully!")
+        print(f"Location: {output_file}")
 
         # Check file size
         file_size = output_file.stat().st_size / (1024 * 1024)
-        print(f"📊 Size: {file_size:.2f} MB")
+        print(f"Size: {file_size:.2f} MB")
 
         return True
         
     except Exception as e:
-        print(f"\n❌ Error generating podcast: {e}")
+        print(f"\nError generating podcast: {e}")
         return False
 
 def main():
     """Main test function"""
-    print("🚀 VoiceCast AI Test Suite")
+    print("VoiceCast AI Test Suite")
     print("=" * 50)
     
     # Test setup
     if not test_setup():
-        print("\n⚠️  Please fix the setup issues before continuing")
+        print("\nPlease fix the setup issues before continuing")
         sys.exit(1)
     
     # Ask if user wants to generate test podcast
@@ -127,13 +127,13 @@ def main():
     
     if response.lower() == 'y':
         if generate_test_podcast():
-            print("\n🎉 All tests passed! VoiceCast AI is ready to use.")
+            print("\nAll tests passed! VoiceCast AI is ready to use.")
             print("\nTry generating your own podcast:")
             print("  python scripts/generate_podcast.py --url 'https://your-blog.com/post'")
         else:
-            print("\n⚠️  Test generation failed. Check your API keys and try again.")
+            print("\nTest generation failed. Check your API keys and try again.")
     else:
-        print("\n✅ Setup verified! You can start generating podcasts.")
+        print("\nSetup verified! You can start generating podcasts.")
 
 if __name__ == "__main__":
     main()
